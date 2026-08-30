@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Growth Demo</title>
+
+<!-- ============================================================
+     TAILWIND CSS (CDN)
+============================================================ -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['"Plus Jakarta Sans"', 'sans-serif'],
+          body: ['Inter', 'sans-serif'],
+        },
+        colors: {
+          base: {
+            50: '#FAFAFA',
+            100: '#F3F4F6',
+            200: '#E5E7EB',
+            900: '#111827',
+          },
+          accent: {
+            indigo: '#4F46E5',
+            indigoDark: '#4338CA',
+            emerald: '#059669',
+          },
+        },
+        boxShadow: {
+          glow: '0 8px 20px -6px rgba(79, 70, 229, 0.35)',
+          card: '0 1px 2px rgba(17,24,39,0.04), 0 8px 24px -10px rgba(17,24,39,0.10)',
+        },
+      },
+    },
+  };
+</script>
+
+<!-- ============================================================
+     GOOGLE FONTS
+============================================================ -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+  rel="stylesheet"
+/>
+
+<!-- ============================================================
+     FONTAWESOME ICONS
+============================================================ -->
+<link
+  rel="stylesheet"
+  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+/>
+
+<!-- ============================================================
+     SUPABASE JS (CDN)
+============================================================ -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<style>
+  html, body { background: #FFFFFF; }
+  * { font-family: 'Inter', sans-serif; }
+  .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+  /* ---------- Clean surfaces (cards / nav) ---------- */
+  .surface {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+  }
+  .surface-blur {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  /* ---------- Skeleton shimmer ---------- */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: #F3F4F6;
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(17, 24, 39, 0.04),
+      transparent
+    );
+    animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+
+  /* ---------- Fade / rise entrance ---------- */
+  .rise {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes rise {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .delay-1 { animation-delay: 0.08s; }
+  .delay-2 { animation-delay: 0.18s; }
+  .delay-3 { animation-delay: 0.28s; }
+  .delay-4 { animation-delay: 0.38s; }
+
+  /* ---------- Feature card hover ---------- */
+  .feature-card {
+    transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(79, 70, 229, 0.35);
+    box-shadow: 0 12px 28px -14px rgba(17,24,39,0.18);
+  }
+
+  /* ---------- Live metrics bar fill ---------- */
+  .metric-fill {
+    transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .skeleton::after { animation: none !important; }
+    .metric-fill { transition: none !important; }
+  }
+
+  /* ---------- Focus visibility ---------- */
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid #4F46E5;
+    outline-offset: 3px;
+  }
+
+  ::selection { background: #4F46E5; color: white; }
+</style>
+</head>
+
+<body class="bg-white text-base-900 antialiased">
+
+<!-- ==================================================================
+     LOADING STATE (shown while Supabase fetch is in flight)
+================================================================== -->
+<div id="loading-state" class="min-h-screen flex flex-col items-center justify-center px-6">
+  <div class="w-full max-w-5xl">
+    <div class="flex items-center justify-between mb-16">
+      <div class="skeleton h-6 w-40 rounded-md"></div>
+      <div class="skeleton h-9 w-32 rounded-full"></div>
+    </div>
+    <div class="skeleton h-5 w-56 rounded-full mb-6"></div>
+    <div class="skeleton h-12 w-full max-w-2xl rounded-md mb-3"></div>
+    <div class="skeleton h-12 w-2/3 max-w-xl rounded-md mb-6"></div>
+    <div class="skeleton h-5 w-full max-w-lg rounded-md mb-2"></div>
+    <div class="skeleton h-5 w-3/4 max-w-md rounded-md mb-10"></div>
+    <div class="flex gap-4 mb-16">
+      <div class="skeleton h-12 w-40 rounded-full"></div>
+      <div class="skeleton h-12 w-36 rounded-full"></div>
+    </div>
+    <div class="skeleton h-72 w-full rounded-2xl"></div>
+  </div>
+</div>
+
+<!-- ==================================================================
+     404 / FALLBACK STATE (shown when slug is missing or not found)
+================================================================== -->
+<div id="error-state" class="hidden min-h-screen flex flex-col items-center justify-center px-6 text-center bg-base-50">
+  <div class="max-w-md">
+    <div class="mx-auto mb-6 w-16 h-16 rounded-2xl bg-accent-indigo/10 border border-accent-indigo/15 flex items-center justify-center">
+      <i class="fa-solid fa-compass text-2xl text-accent-indigo"></i>
+    </div>
+    <h1 class="font-display text-2xl md:text-3xl font-bold text-base-900 mb-3">
+      This demo link isn't live
+    </h1>
+    <p class="text-gray-500 mb-8">
+      We couldn't find a growth demo for this link. It may have expired or the address was typed incorrectly.
+    </p>
+    <a href="mailto:hello@example.com"
+       class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-base-900 text-white font-semibold text-sm hover:bg-gray-800 transition">
+      <i class="fa-solid fa-envelope"></i>
+      Contact us
+    </a>
+  </div>
+</div>
+
+<!-- ==================================================================
+     MAIN CONTENT (populated dynamically from Supabase)
+================================================================== -->
+<div id="main-content" class="hidden">
+
+  <!-- ---------------- NAVIGATION ---------------- -->
+  <header class="sticky top-0 z-50">
+    <nav class="surface-blur border-b border-gray-200">
+      <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-indigo to-accent-emerald flex items-center justify-center">
+            <i class="fa-solid fa-bolt text-xs text-white"></i>
+          </div>
+          <span id="nav-logo" class="font-display font-bold text-base-900 text-lg tracking-tight">Business Name</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-8 text-sm text-gray-600">
+          <a href="#solutions" class="hover:text-base-900 transition">Solutions</a>
+          <a href="#proof" class="hover:text-base-900 transition">Results</a>
+          <a href="#contact" class="hover:text-base-900 transition">Contact</a>
+        </div>
+
+        <a id="nav-cta" href="#"
+           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent-indigo hover:bg-accent-indigoDark text-white text-sm font-semibold transition shadow-glow">
+          Claim Special Offer
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ---------------- HERO ---------------- -->
+  <section class="relative overflow-hidden pt-20 pb-28 md:pt-28 md:pb-36 bg-white">
+    <div class="container mx-auto px-6 relative z-10">
+      <div class="max-w-3xl">
+        <div class="rise inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-emerald/10 border border-accent-emerald/20 text-xs font-semibold text-accent-emerald mb-6">
+          <i class="fa-solid fa-sparkles text-[10px]"></i>
+          <span id="hero-badge">Custom Digital Growth Demo</span>
+        </div>
+
+        <h1 id="hero-title" class="rise delay-1 font-display text-4xl md:text-6xl font-extrabold text-base-900 leading-[1.1] tracking-tight mb-6">
+          Hero Title Goes Here
+        </h1>
+
+        <p id="hero-subtitle" class="rise delay-2 text-lg text-gray-500 max-w-xl mb-10 leading-relaxed">
+          Hero subtitle / pitch copy goes here, explaining the core value proposition for this specific business.
+        </p>
+
+        <div class="rise delay-3 flex flex-wrap items-center gap-4">
+          <a id="hero-cta-primary" href="#"
+             class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-accent-indigo text-white font-semibold text-sm hover:bg-accent-indigoDark transition shadow-glow">
+            Get Started
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </a>
+          <a href="#solutions"
+             class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-gray-300 text-gray-700 font-semibold text-sm hover:bg-gray-50 transition">
+            <i class="fa-solid fa-play text-xs"></i>
+            Watch Demo
+          </a>
+        </div>
+      </div>
+
+      <!-- Interactive browser mockup / live metrics preview -->
+      <div class="rise delay-4 mt-20 max-w-4xl">
+        <div class="surface rounded-2xl shadow-card overflow-hidden">
+          <!-- fake browser chrome -->
+          <div class="flex items-center gap-2 px-5 py-3.5 border-b border-gray-200 bg-base-50">
+            <span class="w-3 h-3 rounded-full bg-red-400/70"></span>
+            <span class="w-3 h-3 rounded-full bg-yellow-400/70"></span>
+            <span class="w-3 h-3 rounded-full bg-green-400/70"></span>
+            <div class="ml-4 flex-1 max-w-xs">
+              <div class="flex items-center gap-2 px-3 py-1.5 rounded-md bg-gray-100 text-xs text-gray-500">
+                <i class="fa-solid fa-lock text-[9px]"></i>
+                <span id="mockup-url">yourbusiness.com/growth</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- dashboard body -->
+          <div class="p-6 md:p-8 grid md:grid-cols-2 gap-8">
+            <div>
+              <p class="text-xs uppercase tracking-widest text-gray-400 mb-4">Live growth snapshot</p>
+              <div id="metrics-list" class="space-y-5">
+                <!-- metric rows injected by JS -->
+              </div>
+            </div>
+            <div class="flex flex-col justify-center gap-4 border-t md:border-t-0 md:border-l border-gray-200 pt-6 md:pt-0 md:pl-8">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-emerald/10 flex items-center justify-center">
+                  <i class="fa-solid fa-arrow-trend-up text-accent-emerald"></i>
+                </div>
+                <div>
+                  <p class="text-base-900 font-semibold text-sm">Built for your niche</p>
+                  <p class="text-gray-400 text-xs">Tailored, not templated</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-accent-indigo/10 flex items-center justify-center">
+                  <i class="fa-solid fa-gauge-high text-accent-indigo"></i>
+                </div>
+                <div>
+                  <p class="text-base-900 font-semibold text-sm">Live in days, not months</p>
+                  <p class="text-gray-400 text-xs">Deployed, tested, ready</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- FEATURES / SOLUTIONS ---------------- -->
+  <section id="solutions" class="relative py-24 md:py-32 bg-base-50 border-t border-gray-200">
+    <div class="container mx-auto px-6">
+      <div class="max-w-xl mb-16">
+        <p class="text-xs uppercase tracking-widest text-accent-emerald font-semibold mb-3">What we'll build</p>
+        <h2 class="font-display text-3xl md:text-4xl font-bold text-base-900 tracking-tight">
+          Three growth levers, built specifically for you
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6" id="features-grid">
+        <!-- Feature 1 -->
+        <div class="feature-card surface rounded-2xl p-7">
+          <div class="w-11 h-11 rounded-xl bg-accent-indigo/10 flex items-center justify-center mb-5">
+            <i class="fa-solid fa-diagram-project text-accent-indigo"></i>
+          </div>
+          <h3 id="feature-1-title" class="font-display font-bold text-base-900 text-lg mb-2">Feature One Title</h3>
+          <p id="feature-1-desc" class="text-gray-500 text-sm leading-relaxed">
+            Feature one description explaining the specific benefit for this business's niche.
+          </p>
+        </div>
+        <!-- Feature 2 -->
+        <div class="feature-card surface rounded-2xl p-7">
+          <div class="w-11 h-11 rounded-xl bg-accent-emerald/10 flex items-center justify-center mb-5">
+            <i class="fa-solid fa-wand-magic-sparkles text-accent-emerald"></i>
+          </div>
+          <h3 id="feature-2-title" class="font-display font-bold text-base-900 text-lg mb-2">Feature Two Title</h3>
+          <p id="feature-2-desc" class="text-gray-500 text-sm leading-relaxed">
+            Feature two description explaining the specific benefit for this business's niche.
+          </p>
+        </div>
+        <!-- Feature 3 -->
+        <div class="feature-card surface rounded-2xl p-7">
+          <div class="w-11 h-11 rounded-xl bg-accent-indigo/10 flex items-center justify-center mb-5">
+            <i class="fa-solid fa-shield-halved text-accent-indigo"></i>
+          </div>
+          <h3 id="feature-3-title" class="font-display font-bold text-base-900 text-lg mb-2">Feature Three Title</h3>
+          <p id="feature-3-desc" class="text-gray-500 text-sm leading-relaxed">
+            Feature three description explaining the specific benefit for this business's niche.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- TESTIMONIALS / SOCIAL PROOF ---------------- -->
+  <section id="proof" class="relative py-24 md:py-32 bg-white border-t border-gray-200">
+    <div class="container mx-auto px-6">
+      <div class="max-w-xl mb-16">
+        <p class="text-xs uppercase tracking-widest text-accent-indigo font-semibold mb-3">Trusted results</p>
+        <h2 class="font-display text-3xl md:text-4xl font-bold text-base-900 tracking-tight">
+          Businesses like yours are already growing
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="surface rounded-2xl p-7">
+          <div class="flex gap-1 text-accent-emerald mb-4 text-sm">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed mb-6">
+            "Within weeks our booking rate jumped and the site finally felt as good as our actual service."
+          </p>
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-accent-indigo/10 flex items-center justify-center text-xs font-semibold text-accent-indigo">SK</div>
+            <div>
+              <p class="text-base-900 text-sm font-medium">Sana K.</p>
+              <p class="text-gray-400 text-xs">Clinic Owner</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface rounded-2xl p-7">
+          <div class="flex gap-1 text-accent-emerald mb-4 text-sm">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed mb-6">
+            "The whole thing felt custom, not templated. Leads started converting the same week it went live."
+          </p>
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-accent-emerald/10 flex items-center justify-center text-xs font-semibold text-accent-emerald">MR</div>
+            <div>
+              <p class="text-base-900 text-sm font-medium">Mustafa R.</p>
+              <p class="text-gray-400 text-xs">Gym Founder</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface rounded-2xl p-7">
+          <div class="flex gap-1 text-accent-emerald mb-4 text-sm">
+            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed mb-6">
+            "Clean, fast, and it actually explains what we do better than we ever did ourselves."
+          </p>
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-accent-indigo/10 flex items-center justify-center text-xs font-semibold text-accent-indigo">AH</div>
+            <div>
+              <p class="text-base-900 text-sm font-medium">Ayesha H.</p>
+              <p class="text-gray-400 text-xs">Law Practice</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- CLOSING CTA ---------------- -->
+  <section class="relative py-20 md:py-28 bg-white border-t border-gray-200">
+    <div class="container mx-auto px-6">
+      <div class="max-w-3xl mx-auto text-center bg-accent-indigo/5 border border-accent-indigo/10 rounded-3xl px-8 py-14 md:py-16">
+        <h2 class="font-display text-3xl md:text-4xl font-bold text-base-900 tracking-tight mb-4">
+          Ready to see this live for <span id="cta-business-name" class="text-accent-indigo">your business</span>?
+        </h2>
+        <p class="text-gray-500 mb-10">This demo took days to build — imagine what we can ship for you next.</p>
+        <a id="footer-cta" href="#"
+           class="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-accent-indigo hover:bg-accent-indigoDark text-white font-semibold text-sm transition shadow-glow">
+          Book Discovery Call
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- CONTACT ---------------- -->
+  <section id="contact" class="relative py-24 md:py-32 bg-base-50 border-t border-gray-200">
+    <div class="container mx-auto px-6">
+      <div class="grid md:grid-cols-2 gap-12 md:gap-16">
+
+        <!-- Left: intro + direct contact methods -->
+        <div>
+          <p class="text-xs uppercase tracking-widest text-accent-indigo font-semibold mb-3">Get in touch</p>
+          <h2 class="font-display text-3xl md:text-4xl font-bold text-base-900 tracking-tight mb-4">
+            Let's talk about <span id="contact-business-name">your business</span>
+          </h2>
+          <p class="text-gray-500 mb-10 max-w-md leading-relaxed">
+            Questions about this demo or ready to move forward? Reach out directly, or send a quick message and we'll get back to you within one business day.
+          </p>
+
+          <div class="space-y-5">
+            <a id="contact-email-link" href="mailto:hello@example.com"
+               class="flex items-center gap-4 group">
+              <div class="w-11 h-11 rounded-xl bg-accent-indigo/10 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-envelope text-accent-indigo"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">Email</p>
+                <p id="contact-email-text" class="text-base-900 font-medium group-hover:text-accent-indigo transition">hello@example.com</p>
+              </div>
+            </a>
+
+            <a id="contact-phone-link" href="tel:+10000000000"
+               class="flex items-center gap-4 group">
+              <div class="w-11 h-11 rounded-xl bg-accent-emerald/10 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-phone text-accent-emerald"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">Phone</p>
+                <p id="contact-phone-text" class="text-base-900 font-medium group-hover:text-accent-emerald transition">+1 (000) 000-0000</p>
+              </div>
+            </a>
+
+            <a id="contact-book-link" href="#"
+               class="flex items-center gap-4 group">
+              <div class="w-11 h-11 rounded-xl bg-accent-indigo/10 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-calendar-check text-accent-indigo"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">Prefer to talk it through?</p>
+                <p class="text-base-900 font-medium group-hover:text-accent-indigo transition">Book a discovery call</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right: quick contact form (opens the visitor's email client) -->
+        <div class="surface rounded-2xl p-7 md:p-8 shadow-card">
+          <form id="contact-form" class="space-y-5">
+            <div>
+              <label for="contact-name" class="block text-sm font-medium text-gray-700 mb-1.5">Name</label>
+              <input type="text" id="contact-name" name="name" required
+                     class="w-full px-4 py-2.5 rounded-lg border border-gray-300 text-base-900 text-sm focus:outline-none focus:ring-2 focus:ring-accent-indigo/40 focus:border-accent-indigo transition"
+                     placeholder="Your name" />
+            </div>
+            <div>
+              <label for="contact-reply-email" class="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+              <input type="email" id="contact-reply-email" name="email" required
+                     class="w-full px-4 py-2.5 rounded-lg border border-gray-300 text-base-900 text-sm focus:outline-none focus:ring-2 focus:ring-accent-indigo/40 focus:border-accent-indigo transition"
+                     placeholder="you@company.com" />
+            </div>
+            <div>
+              <label for="contact-message" class="block text-sm font-medium text-gray-700 mb-1.5">Message</label>
+              <textarea id="contact-message" name="message" rows="4" required
+                        class="w-full px-4 py-2.5 rounded-lg border border-gray-300 text-base-900 text-sm focus:outline-none focus:ring-2 focus:ring-accent-indigo/40 focus:border-accent-indigo transition resize-none"
+                        placeholder="Tell us a bit about what you need"></textarea>
+            </div>
+            <button type="submit"
+                    class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-accent-indigo hover:bg-accent-indigoDark text-white font-semibold text-sm transition shadow-glow">
+              Send Message
+              <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+            <p id="contact-form-note" class="text-xs text-gray-400 text-center">
+              This opens your email app with the message pre-filled.
+            </p>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------- FOOTER ---------------- -->
+  <footer id="footer" class="border-t border-gray-200 py-10 bg-white">
+    <div class="container mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <p id="footer-copyright" class="text-gray-400 text-sm">© 2026 Business Name. All rights reserved.</p>
+      <div class="flex items-center gap-5 text-gray-400">
+        <a href="#" class="hover:text-base-900 transition"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#" class="hover:text-base-900 transition"><i class="fa-brands fa-linkedin"></i></a>
+        <a href="#" class="hover:text-base-900 transition"><i class="fa-brands fa-facebook"></i></a>
+      </div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ==================================================================
+     JAVASCRIPT — Supabase fetch + dynamic DOM population
+================================================================== -->
+<script>
+  // ----------------------------------------------------------------
+  // 🔑 SUPABASE CONFIG — plug your project's values in here.
+  // Only the RLS "public read" policy (see SQL provided separately)
+  // should exist on this table, so the anon key is safe client-side.
+  // ----------------------------------------------------------------
+const SUPABASE_URL = "https://bgdrjfbfgqjhwijawxap.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_CzmZfatsbIDRDNE7LXIUMA_V69FpcYw ";    // public anon key, NOT the service role key
+
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ----------------------------------------------------------------
+  // Read the slug from a clean URL path, e.g. yoursite.com/gymfit-fitness
+  // Falls back to ?slug=... so the old format still works too.
+  // Requires a server-side rewrite (vercel.json) that maps every
+  // path to this same index.html file.
+  // ----------------------------------------------------------------
+  const pathSegments = window.location.pathname.split("/").filter(Boolean);
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  const isRealFile = lastSegment && lastSegment.includes(".html");
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const slug = (!isRealFile && lastSegment) ? lastSegment : urlParams.get("slug");
+
+  const loadingEl = document.getElementById("loading-state");
+  const errorEl = document.getElementById("error-state");
+  const mainEl = document.getElementById("main-content");
+
+  // Optional local fallback so you can preview the design instantly
+  // with ?slug=demo, without needing Supabase wired up yet.
+  const DEMO_RECORD = {
+    business_name: "Bright Smile Dental",
+    hero_title: "Turn Website Visitors Into Booked Appointments",
+    hero_subtitle:
+      "A modern, fast, mobile-first site built specifically for Bright Smile Dental — designed to convert visitors into booked patients, not just page views.",
+    feature_1_title: "Instant Online Booking",
+    feature_1_desc: "Patients book appointments in under 30 seconds, day or night, with automatic calendar sync.",
+    feature_2_title: "Local SEO Foundation",
+    feature_2_desc: "Structured for Google to actually rank you for 'dentist near me' searches in your area.",
+    feature_3_title: "Automated Follow-Ups",
+    feature_3_desc: "Missed-call and no-show patients get an automatic re-engagement message, recovering lost revenue.",
+    cta_link: "#",
+  };
+
+  function showLoading() {
+    loadingEl.classList.remove("hidden");
+    errorEl.classList.add("hidden");
+    mainEl.classList.add("hidden");
+  }
+
+  function showError() {
+    loadingEl.classList.add("hidden");
+    mainEl.classList.add("hidden");
+    errorEl.classList.remove("hidden");
+  }
+
+  function showMain() {
+    loadingEl.classList.add("hidden");
+    errorEl.classList.add("hidden");
+    mainEl.classList.remove("hidden");
+  }
+
+  // ----------------------------------------------------------------
+  // Populate the DOM once we have a lead record
+  // ----------------------------------------------------------------
+  function renderPage(data) {
+    document.title = `${data.business_name} — Growth Demo`;
+
+    document.getElementById("nav-logo").textContent = data.business_name;
+    document.getElementById("hero-badge").textContent = `Custom Digital Growth Demo for ${data.business_name}`;
+    document.getElementById("hero-title").textContent = data.hero_title;
+    document.getElementById("hero-subtitle").textContent = data.hero_subtitle;
+
+    document.getElementById("feature-1-title").textContent = data.feature_1_title || "Growth Feature";
+    document.getElementById("feature-1-desc").textContent = data.feature_1_desc || "";
+    document.getElementById("feature-2-title").textContent = data.feature_2_title || "Growth Feature";
+    document.getElementById("feature-2-desc").textContent = data.feature_2_desc || "";
+    document.getElementById("feature-3-title").textContent = data.feature_3_title || "Growth Feature";
+    document.getElementById("feature-3-desc").textContent = data.feature_3_desc || "";
+
+    document.getElementById("cta-business-name").textContent = data.business_name;
+    document.getElementById("contact-business-name").textContent = data.business_name;
+    document.getElementById("footer-copyright").textContent = `© ${new Date().getFullYear()} ${data.business_name}. All rights reserved.`;
+
+    // Contact details: use dedicated columns if present in the row,
+    // otherwise fall back to sensible placeholders so the section
+    // never looks broken. Add contact_email / contact_phone columns
+    // to lead_landing_pages later to make these fully dynamic.
+    const contactEmail = data.contact_email || "hello@example.com";
+    const contactPhone = data.contact_phone || "+1 (000) 000-0000";
+
+    document.getElementById("contact-email-link").setAttribute("href", `mailto:${contactEmail}`);
+    document.getElementById("contact-email-text").textContent = contactEmail;
+    document.getElementById("contact-phone-link").setAttribute("href", `tel:${contactPhone.replace(/[^+\d]/g, "")}`);
+    document.getElementById("contact-phone-text").textContent = contactPhone;
+    document.getElementById("contact-book-link").setAttribute("href", data.cta_link && data.cta_link !== "" ? data.cta_link : "#");
+
+    const cleanDomain = data.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "") + ".com/growth";
+    document.getElementById("mockup-url").textContent = cleanDomain;
+
+    const ctaLink = data.cta_link && data.cta_link !== "" ? data.cta_link : "#";
+    ["nav-cta", "hero-cta-primary", "footer-cta"].forEach((id) => {
+      document.getElementById(id).setAttribute("href", ctaLink);
+    });
+
+    renderMetrics();
+    showMain();
+  }
+
+  // ----------------------------------------------------------------
+  // Signature element: animated live-metrics rows inside the
+  // browser mockup, giving the demo a "working dashboard" feel.
+  // ----------------------------------------------------------------
+  function renderMetrics() {
+    const metrics = [
+      { label: "Site Speed Score", value: 96, suffix: "/100" },
+      { label: "Mobile Conversion Lift", value: 68, suffix: "%" },
+      { label: "SEO Readiness", value: 91, suffix: "/100" },
+    ];
+
+    const container = document.getElementById("metrics-list");
+    container.innerHTML = "";
+
+    metrics.forEach((m) => {
+      const row = document.createElement("div");
+      row.innerHTML = `
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-gray-500">${m.label}</span>
+          <span class="text-base-900 font-semibold metric-value" data-target="${m.value}">0${m.suffix}</span>
+        </div>
+        <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+          <div class="metric-fill h-full rounded-full bg-gradient-to-r from-accent-indigo to-accent-emerald" style="width: 0%"></div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+
+    // Animate fills + count-up after paint
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        container.querySelectorAll(".metric-fill").forEach((el, i) => {
+          el.style.width = metrics[i].value + "%";
+        });
+        container.querySelectorAll(".metric-value").forEach((el, i) => {
+          animateCount(el, metrics[i].value, metrics[i].suffix);
+        });
+      }, 150);
+    });
+  }
+
+  function animateCount(el, target, suffix) {
+    const duration = 1200;
+    const start = performance.now();
+    function tick(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const current = Math.floor(progress * target);
+      el.textContent = `${current}${suffix}`;
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ----------------------------------------------------------------
+  // Contact form: no backend for form storage yet, so this opens the
+  // visitor's email client with a pre-filled message. Swap this for
+  // a real submit handler (Supabase insert / Formspree / etc.) once
+  // you want submissions captured automatically.
+  // ----------------------------------------------------------------
+  document.getElementById("contact-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const name = document.getElementById("contact-name").value.trim();
+    const replyEmail = document.getElementById("contact-reply-email").value.trim();
+    const message = document.getElementById("contact-message").value.trim();
+    const businessName = document.getElementById("nav-logo").textContent || "your business";
+    const toEmail = document.getElementById("contact-email-link").getAttribute("href").replace("mailto:", "");
+
+    const subject = encodeURIComponent(`New inquiry from ${name} via ${businessName} growth demo`);
+    const body = encodeURIComponent(`${message}\n\n— ${name} (${replyEmail})`);
+
+    window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+  });
+
+  // ----------------------------------------------------------------
+  // Main async fetch flow
+  // ----------------------------------------------------------------
+  async function loadLeadPage() {
+    showLoading();
+
+    if (!slug) {
+      showError();
+      return;
+    }
+
+    // Local preview shortcut — remove once Supabase is wired up
+    if (slug === "demo") {
+      setTimeout(() => renderPage(DEMO_RECORD), 500);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseClient
+        .from("lead_landing_pages")
+        .select("*")
+        .eq("slug", slug)
+        .single();
+
+      if (error || !data) {
+        showError();
+        return;
+      }
+
+      renderPage(data);
+    } catch (err) {
+      console.error("Failed to load lead landing page:", err);
+      showError();
+    }
+  }
+
+  loadLeadPage();
+</script>
+
+</body>
+</html>
